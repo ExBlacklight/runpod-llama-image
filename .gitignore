@@ -1,0 +1,5 @@
+creds.py
+.env
+*.key
+*.pem
+*.gguf
