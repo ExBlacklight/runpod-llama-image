@@ -1,0 +1,32 @@
+# SearXNG settings for the RunPod image.
+# Local only (127.0.0.1:8888). The secret key is NOT stored here: start.sh generates a random one
+# at every container start and passes it in the SEARXNG_SECRET environment variable.
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - brave
+      - bing
+      - wikipedia
+      - github
+      - stackoverflow
+      - arxiv
+
+general:
+  debug: false
+  instance_name: "local-search"
+  contact_url: "https://github.com/ExBlacklight/runpod-llama-image"   # the wikipedia engine requires one
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+server:
+  bind_address: "127.0.0.1"
+  port: 8888
+  secret_key: "set-at-container-start-by-start-sh"   # overridden by SEARXNG_SECRET
+  limiter: false
+  image_proxy: false
+  method: "GET"

@@ -33,6 +33,29 @@ jobs:
       - name: Audit image
         run: bash audit.sh audit-local:latest
 
+      # 2b. smoke test SearXNG inside the built image (it only listens on 127.0.0.1, so we curl from inside the container).
+      #     Fails on a non-200 answer or invalid JSON. Zero results is only a warning (CI IPs get blocked by search engines).
+      - name: Smoke test SearXNG
+        run: |
+          docker run -d --name sx --entrypoint bash audit-local:latest -c 'searxng-start.sh; sleep 600'
+          for i in $(seq 1 60); do
+            docker exec sx curl -sf -m 2 http://127.0.0.1:8888/healthz >/dev/null && break
+            sleep 1
+          done
+          CODE=$(docker exec sx curl -s -m 60 -o /tmp/search.json -w '%{http_code}' 'http://127.0.0.1:8888/search?q=langgraph&format=json')
+          docker cp sx:/tmp/search.json ./search.json || true
+          echo "HTTP status: $CODE"
+          echo "--- /var/log/searxng.log (last 40 lines) ---"
+          docker exec sx tail -n 40 /var/log/searxng.log || true
+          if [ "$CODE" != "200" ]; then echo "::error::SearXNG search returned HTTP $CODE"; exit 1; fi
+          COUNT=$(python3 -c "import json; print(len(json.load(open('search.json'))['results']))") \
+            || { echo "::error::SearXNG answer is not valid JSON"; exit 1; }
+          echo "Result count: $COUNT"
+          python3 -c "import json; print('Unresponsive engines:', json.load(open('search.json')).get('unresponsive_engines'))"
+          echo "SearXNG smoke test: HTTP $CODE, $COUNT results" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$COUNT" = "0" ]; then echo "::warning::SearXNG returned 0 results (CI IP may be blocked by the engines)"; fi
+          docker rm -f sx >/dev/null
+
       # 3. only now log in and push (re-uses the cached layers)
       - uses: docker/login-action@v3
         with:

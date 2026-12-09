@@ -21,7 +21,7 @@ for layer in m['Layers']:
     t = tarfile.open(fileobj=f)
     names = [n for n in t.getnames() if not n.endswith('/')]
     print(f"\n--- layer {layer[:19]}  ({len(names)} files)")
-    quiet = ('usr/', 'var/lib/', 'var/cache/', 'var/log/', 'lib/', 'bin/', 'sbin/', 'opt/venv/', 'etc/', 'run/')
+    quiet = ('usr/', 'var/lib/', 'var/cache/', 'var/log/', 'lib/', 'bin/', 'sbin/', 'opt/venv/', 'opt/searxng/venv/', 'opt/searxng/src/searx/', 'etc/', 'run/')
     top = collections.Counter(n.split('/')[0] + '/' + (n.split('/')[1] if '/' in n else '') for n in names)
     shown = [n for n in names if not n.startswith(quiet)]
     for n in shown[:200]:
@@ -40,7 +40,7 @@ find / -xdev \( -path /proc -o -path /sys \) -prune -o \( \
   -o -iname "authorized_keys" -o -iname ".netrc" -o -iname ".git-credentials" -o -iname "serve.sh" \) -print' > /tmp/audit/names.txt
 cat /tmp/audit/names.txt
 # CA bundles and the like legitimately end in .pem/.key under /etc/ssl, /usr/share, /usr/lib; ignore those
-if grep -v -E '^/(etc/ssl|usr/share|usr/lib|etc/ca-certificates|opt/venv/lib)' /tmp/audit/names.txt | grep -q .; then
+if grep -v -E '^/(etc/ssl|usr/share|usr/lib|etc/ca-certificates|opt/venv/lib|opt/searxng/venv/lib)' /tmp/audit/names.txt | grep -q .; then
   echo "FAIL: forbidden file names found"; FAIL=1
 else
   echo "none found (outside system cert/library dirs)"

@@ -27,6 +27,14 @@ case "$CAP" in
         ;;
 esac
 
+# --- SearXNG (local web search on 127.0.0.1:8888). Can never block the model: it is started in the
+#     background and its failure is only logged. Set SEARXNG_DISABLE=1 to skip it. Log: /var/log/searxng.log ---
+SEARXNG_PID=""
+if [ "$SEARXNG_DISABLE" != "1" ] && [ -x /usr/local/bin/searxng-start.sh ]; then
+    ( /usr/local/bin/searxng-start.sh || true ) &
+    SEARXNG_PID=$!
+fi
+
 # --- model server ---
 if [ ! -f /workspace/serve.sh ]; then
     echo "[start.sh] /workspace/serve.sh not found. Is the network volume attached at /workspace?"
@@ -43,6 +51,10 @@ else
         sleep 5
     done
 fi
+
+# --- report SearXNG (it had the whole model start time to come up) ---
+[ -n "$SEARXNG_PID" ] && wait "$SEARXNG_PID" 2>/dev/null
+[ -n "$SEARXNG_PID" ] && tail -n 1 /var/log/searxng.log 2>/dev/null
 
 # --- stay alive ---
 sleep infinity
